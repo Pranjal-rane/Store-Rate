@@ -17,27 +17,35 @@ const register = async (req, res) => {
       password,
     } = req.body;
 
+    // Required fields
     if (!name || !email || !address || !password) {
       return res.status(400).json({
         message: "All fields are required",
       });
     }
 
-    // Name validation: 2 to 60 characters
-    if (name.trim().length < 2 || name.trim().length > 60) {
+    // Name validation: 20 to 60 characters
+    const trimmedName = name.trim();
+
+    if (trimmedName.length < 20 || trimmedName.length > 60) {
       return res.status(400).json({
-        message: "Name must be between 2 and 60 characters",
+        message: "Name must be between 20 and 60 characters",
       });
     }
 
     // Address validation
-    if (address.trim().length > 400) {
+    const trimmedAddress = address.trim();
+
+    if (trimmedAddress.length > 400) {
       return res.status(400).json({
         message: "Address must not exceed 400 characters",
       });
     }
 
     // Password validation
+    // 8-16 characters
+    // At least one uppercase letter
+    // At least one special character
     const passwordRegex =
       /^(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{8,16}$/;
 
@@ -52,7 +60,9 @@ const register = async (req, res) => {
     const emailRegex =
       /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-    if (!emailRegex.test(email)) {
+    const trimmedEmail = email.trim();
+
+    if (!emailRegex.test(trimmedEmail)) {
       return res.status(400).json({
         message: "Invalid email address",
       });
@@ -62,7 +72,7 @@ const register = async (req, res) => {
     const existingUser =
       await prisma.user.findUnique({
         where: {
-          email,
+          email: trimmedEmail,
         },
       });
 
@@ -79,19 +89,17 @@ const register = async (req, res) => {
     // Create user
     const user = await prisma.user.create({
       data: {
-        name: name.trim(),
-        email: email.trim(),
-        address: address.trim(),
+        name: trimmedName,
+        email: trimmedEmail,
+        address: trimmedAddress,
         passwordHash: hashedPassword,
         role: "USER",
       },
     });
 
-    res.status(201).json({
+    return res.status(201).json({
       message: "Registration successful",
-
       token: generateToken(user),
-
       user: {
         id: user.id,
         name: user.name,
@@ -101,9 +109,9 @@ const register = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error(error);
+    console.error("Registration error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       message: "Registration failed",
     });
   }
@@ -122,8 +130,7 @@ const login = async (req, res) => {
 
     if (!email || !password) {
       return res.status(400).json({
-        message:
-          "Email and password are required",
+        message: "Email and password are required",
       });
     }
 
@@ -136,8 +143,7 @@ const login = async (req, res) => {
 
     if (!user) {
       return res.status(401).json({
-        message:
-          "Invalid email or password",
+        message: "Invalid email or password",
       });
     }
 
@@ -149,16 +155,13 @@ const login = async (req, res) => {
 
     if (!validPassword) {
       return res.status(401).json({
-        message:
-          "Invalid email or password",
+        message: "Invalid email or password",
       });
     }
 
-    res.json({
+    return res.json({
       message: "Login successful",
-
       token: generateToken(user),
-
       user: {
         id: user.id,
         name: user.name,
@@ -168,9 +171,9 @@ const login = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error(error);
+    console.error("Login error:", error);
 
-    res.status(500).json({
+    return res.status(500).json({
       message: "Login failed",
     });
   }
@@ -195,6 +198,9 @@ const updatePassword = async (req, res) => {
     }
 
     // Password validation
+    // 8-16 characters
+    // At least one uppercase letter
+    // At least one special character
     const passwordRegex =
       /^(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{8,16}$/;
 
@@ -226,8 +232,7 @@ const updatePassword = async (req, res) => {
 
     if (!isCurrentPasswordValid) {
       return res.status(400).json({
-        message:
-          "Current password is incorrect",
+        message: "Current password is incorrect",
       });
     }
 
@@ -241,22 +246,19 @@ const updatePassword = async (req, res) => {
       where: {
         id: user.id,
       },
-
       data: {
         passwordHash: newPasswordHash,
       },
     });
 
-    res.json({
-      message:
-        "Password updated successfully",
+    return res.json({
+      message: "Password updated successfully",
     });
   } catch (error) {
-    console.error(error);
+    console.error("Update password error:", error);
 
-    res.status(500).json({
-      message:
-        "Failed to update password",
+    return res.status(500).json({
+      message: "Failed to update password",
     });
   }
 };

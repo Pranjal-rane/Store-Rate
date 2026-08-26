@@ -30,8 +30,8 @@ const Register = () => {
     setSuccess("");
 
     // Name validation
-    if (formData.name.trim().length < 2) {
-      setError("Name must be at least 2 characters.");
+    if (formData.name.trim().length < 20) {
+      setError("Name must be at least 20 characters.");
       return;
     }
 
@@ -131,7 +131,7 @@ const Register = () => {
           />
 
           <small>
-            Minimum 2 characters, maximum 60
+            Minimum 20 characters, maximum 60
           </small>
 
           <label>Email</label>

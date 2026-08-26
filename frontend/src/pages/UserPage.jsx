@@ -1,5 +1,13 @@
 import { useEffect, useState } from "react";
-import { Search, LogOut, MapPin, Mail, Star } from "lucide-react";
+import {
+  Search,
+  LogOut,
+  MapPin,
+  Mail,
+  Star,
+  Lock,
+  X,
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
 
@@ -14,9 +22,33 @@ const UserPage = () => {
   const [selectedRating, setSelectedRating] = useState({});
   const [submitting, setSubmitting] = useState({});
 
+  // ===============================
+  // PASSWORD UPDATE STATE
+  // ===============================
+
+  const [showPasswordForm, setShowPasswordForm] =
+    useState(false);
+
+  const [passwordData, setPasswordData] = useState({
+    currentPassword: "",
+    newPassword: "",
+    confirmPassword: "",
+  });
+
+  const [passwordLoading, setPasswordLoading] =
+    useState(false);
+
+  const [passwordError, setPasswordError] = useState("");
+  const [passwordSuccess, setPasswordSuccess] =
+    useState("");
+
   const user = JSON.parse(
     localStorage.getItem("user") || "{}"
   );
+
+  // ===============================
+  // FETCH STORES
+  // ===============================
 
   const fetchStores = async (searchValue = "") => {
     try {
@@ -51,6 +83,10 @@ const UserPage = () => {
 
     return () => clearTimeout(timer);
   }, [search]);
+
+  // ===============================
+  // RATING
+  // ===============================
 
   const handleRatingSelect = (storeId, rating) => {
     setSelectedRating((previous) => ({
@@ -105,6 +141,100 @@ const UserPage = () => {
     }
   };
 
+  // ===============================
+  // PASSWORD FORM
+  // ===============================
+
+  const handlePasswordChange = (event) => {
+    const { name, value } = event.target;
+
+    setPasswordData((previous) => ({
+      ...previous,
+      [name]: value,
+    }));
+
+    setPasswordError("");
+    setPasswordSuccess("");
+  };
+
+  const updatePassword = async (event) => {
+    event.preventDefault();
+
+    setPasswordError("");
+    setPasswordSuccess("");
+
+    const {
+      currentPassword,
+      newPassword,
+      confirmPassword,
+    } = passwordData;
+
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      setPasswordError(
+        "Please fill in all password fields."
+      );
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError(
+        "New password and confirm password do not match."
+      );
+      return;
+    }
+
+    const passwordRegex =
+      /^(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{8,16}$/;
+
+    if (!passwordRegex.test(newPassword)) {
+      setPasswordError(
+        "Password must be 8-16 characters and include at least one uppercase letter and one special character."
+      );
+      return;
+    }
+
+    if (currentPassword === newPassword) {
+      setPasswordError(
+        "New password must be different from your current password."
+      );
+      return;
+    }
+
+    try {
+      setPasswordLoading(true);
+
+      /*
+       * This uses the existing backend password-update
+       * endpoint.
+       */
+      await api.put("/auth/password", {
+        currentPassword,
+        newPassword,
+      });
+
+      setPasswordSuccess(
+        "Password updated successfully."
+      );
+
+      setPasswordData({
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
+    } catch (error) {
+      setPasswordError(
+        error.response?.data?.message ||
+          "Unable to update password."
+      );
+    } finally {
+      setPasswordLoading(false);
+    }
+  };
+
+  // ===============================
+  // LOGOUT
+  // ===============================
+
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
@@ -112,13 +242,21 @@ const UserPage = () => {
     navigate("/login");
   };
 
+  // ===============================
+  // RETURN
+  // ===============================
+
   return (
     <div className="user-dashboard">
 
-      {/* TOP NAVBAR */}
+      {/* ===============================
+          TOP NAVBAR
+      =============================== */}
+
       <header className="topbar">
 
         <div className="topbar-brand">
+
           <div className="topbar-logo">
             ★
           </div>
@@ -127,11 +265,13 @@ const UserPage = () => {
             <h2>StoreRate</h2>
             <span>Store Discovery</span>
           </div>
+
         </div>
 
         <div className="topbar-user">
 
           <div className="user-info">
+
             <strong>
               {user.name || "User"}
             </strong>
@@ -139,6 +279,7 @@ const UserPage = () => {
             <span>
               {user.email || ""}
             </span>
+
           </div>
 
           <button
@@ -153,12 +294,16 @@ const UserPage = () => {
 
       </header>
 
-      {/* MAIN CONTENT */}
+      {/* ===============================
+          MAIN CONTENT
+      =============================== */}
+
       <main className="user-main">
 
         <section className="page-heading">
 
           <div>
+
             <p className="eyebrow">
               STORE DIRECTORY
             </p>
@@ -171,6 +316,7 @@ const UserPage = () => {
               Discover stores and share your
               experience with the community.
             </p>
+
           </div>
 
           <div className="store-count">
@@ -180,7 +326,302 @@ const UserPage = () => {
 
         </section>
 
-        {/* SEARCH */}
+        {/* ===============================
+            PASSWORD SECTION
+        =============================== */}
+
+        <section
+          style={{
+            marginBottom: "24px",
+            background: "#ffffff",
+            border: "1px solid #e7e3db",
+            borderRadius: "14px",
+            padding: "18px 22px",
+            boxShadow:
+              "0 4px 18px rgba(0, 0, 0, 0.035)",
+          }}
+        >
+
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "15px",
+              flexWrap: "wrap",
+            }}
+          >
+
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "12px",
+              }}
+            >
+
+              <div
+                style={{
+                  width: "40px",
+                  height: "40px",
+                  borderRadius: "10px",
+                  background: "#fff5d8",
+                  color: "#a5791b",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Lock size={19} />
+              </div>
+
+              <div>
+
+                <strong
+                  style={{
+                    display: "block",
+                    fontSize: "15px",
+                    color: "#292929",
+                  }}
+                >
+                  Account Security
+                </strong>
+
+                <span
+                  style={{
+                    display: "block",
+                    marginTop: "3px",
+                    color: "#99958d",
+                    fontSize: "12px",
+                  }}
+                >
+                  Keep your StoreRate account secure.
+                </span>
+
+              </div>
+
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setShowPasswordForm(
+                  (previous) => !previous
+                );
+
+                setPasswordError("");
+                setPasswordSuccess("");
+              }}
+              style={{
+                border: "1px solid #d1a12e",
+                background: "#f3c34d",
+                color: "#29261f",
+                borderRadius: "9px",
+                padding: "10px 16px",
+                cursor: "pointer",
+                fontWeight: 650,
+                fontSize: "13px",
+              }}
+            >
+              {showPasswordForm
+                ? "Close"
+                : "Change Password"}
+            </button>
+
+          </div>
+
+          {showPasswordForm && (
+
+            <form
+              onSubmit={updatePassword}
+              style={{
+                marginTop: "20px",
+                paddingTop: "20px",
+                borderTop:
+                  "1px solid #eeeae3",
+                maxWidth: "600px",
+              }}
+            >
+
+              {passwordError && (
+                <div
+                  style={{
+                    marginBottom: "12px",
+                    padding: "10px 12px",
+                    border:
+                      "1px solid #ecd0ca",
+                    borderRadius: "8px",
+                    background: "#fff7f5",
+                    color: "#a74438",
+                    fontSize: "12px",
+                  }}
+                >
+                  {passwordError}
+                </div>
+              )}
+
+              {passwordSuccess && (
+                <div
+                  style={{
+                    marginBottom: "12px",
+                    padding: "10px 12px",
+                    border:
+                      "1px solid #cfe2d2",
+                    borderRadius: "8px",
+                    background: "#f5fbf5",
+                    color: "#4c7953",
+                    fontSize: "12px",
+                  }}
+                >
+                  {passwordSuccess}
+                </div>
+              )}
+
+              <label
+                style={{
+                  display: "block",
+                  marginBottom: "7px",
+                  fontSize: "13px",
+                  fontWeight: 650,
+                  color: "#292929",
+                }}
+              >
+                Current Password
+              </label>
+
+              <input
+                type="password"
+                name="currentPassword"
+                value={
+                  passwordData.currentPassword
+                }
+                onChange={handlePasswordChange}
+                placeholder="Enter current password"
+                style={{
+                  width: "100%",
+                  boxSizing: "border-box",
+                  padding: "12px 14px",
+                  marginBottom: "15px",
+                  border:
+                    "1px solid #ddd7cb",
+                  borderRadius: "9px",
+                  fontSize: "13px",
+                  outline: "none",
+                }}
+              />
+
+              <label
+                style={{
+                  display: "block",
+                  marginBottom: "7px",
+                  fontSize: "13px",
+                  fontWeight: 650,
+                  color: "#292929",
+                }}
+              >
+                New Password
+              </label>
+
+              <input
+                type="password"
+                name="newPassword"
+                value={
+                  passwordData.newPassword
+                }
+                onChange={handlePasswordChange}
+                placeholder="Enter new password"
+                style={{
+                  width: "100%",
+                  boxSizing: "border-box",
+                  padding: "12px 14px",
+                  marginBottom: "6px",
+                  border:
+                    "1px solid #ddd7cb",
+                  borderRadius: "9px",
+                  fontSize: "13px",
+                  outline: "none",
+                }}
+              />
+
+              <small
+                style={{
+                  display: "block",
+                  marginBottom: "15px",
+                  color: "#99958d",
+                  fontSize: "11px",
+                }}
+              >
+                8-16 characters • uppercase • special
+                character
+              </small>
+
+              <label
+                style={{
+                  display: "block",
+                  marginBottom: "7px",
+                  fontSize: "13px",
+                  fontWeight: 650,
+                  color: "#292929",
+                }}
+              >
+                Confirm New Password
+              </label>
+
+              <input
+                type="password"
+                name="confirmPassword"
+                value={
+                  passwordData.confirmPassword
+                }
+                onChange={handlePasswordChange}
+                placeholder="Confirm new password"
+                style={{
+                  width: "100%",
+                  boxSizing: "border-box",
+                  padding: "12px 14px",
+                  marginBottom: "17px",
+                  border:
+                    "1px solid #ddd7cb",
+                  borderRadius: "9px",
+                  fontSize: "13px",
+                  outline: "none",
+                }}
+              />
+
+              <button
+                type="submit"
+                disabled={passwordLoading}
+                style={{
+                  border: "1px solid #d1a12e",
+                  background: "#f3c34d",
+                  color: "#29261f",
+                  borderRadius: "9px",
+                  padding: "11px 18px",
+                  cursor: passwordLoading
+                    ? "not-allowed"
+                    : "pointer",
+                  fontWeight: 650,
+                  fontSize: "13px",
+                  opacity: passwordLoading
+                    ? 0.6
+                    : 1,
+                }}
+              >
+                {passwordLoading
+                  ? "Updating..."
+                  : "Update Password"}
+              </button>
+
+            </form>
+
+          )}
+
+        </section>
+
+        {/* ===============================
+            SEARCH
+        =============================== */}
+
         <section className="search-section">
 
           <div className="search-box">
@@ -209,31 +650,44 @@ const UserPage = () => {
 
         </section>
 
-        {/* ERROR */}
+        {/* ===============================
+            ERROR
+        =============================== */}
+
         {error && (
           <div className="dashboard-error">
+
             {error}
 
             <button
-              onClick={() => fetchStores(search)}
+              onClick={() =>
+                fetchStores(search)
+              }
             >
               Retry
             </button>
+
           </div>
         )}
 
-        {/* LOADING */}
+        {/* ===============================
+            LOADING / EMPTY / STORES
+        =============================== */}
+
         {loading ? (
+
           <div className="loading-state">
+
             <div className="spinner"></div>
 
             <p>
               Loading stores...
             </p>
+
           </div>
+
         ) : stores.length === 0 ? (
 
-          /* EMPTY */
           <div className="empty-state">
 
             <div className="empty-icon">
@@ -253,7 +707,6 @@ const UserPage = () => {
 
         ) : (
 
-          /* STORE GRID */
           <section className="store-grid">
 
             {stores.map((store) => {
@@ -267,6 +720,7 @@ const UserPage = () => {
                 Boolean(store.userRatingId);
 
               return (
+
                 <article
                   className="store-card"
                   key={store.id}
@@ -317,7 +771,9 @@ const UserPage = () => {
                       </div>
 
                       <div>
+
                         <div className="stars-display">
+
                           {[
                             1,
                             2,
@@ -325,19 +781,23 @@ const UserPage = () => {
                             4,
                             5,
                           ].map((star) => (
+
                             <Star
                               key={star}
                               size={17}
                               fill={
                                 star <=
                                 Math.round(
-                                  store.overallRating || 0
+                                  store.overallRating ||
+                                    0
                                 )
                                   ? "currentColor"
                                   : "none"
                               }
                             />
+
                           ))}
+
                         </div>
 
                         <span>
@@ -346,6 +806,7 @@ const UserPage = () => {
                             ? "rating"
                             : "ratings"}
                         </span>
+
                       </div>
 
                     </div>
@@ -355,6 +816,7 @@ const UserPage = () => {
                   <div className="your-rating">
 
                     <div className="rating-label">
+
                       <span>
                         Your rating
                       </span>
@@ -364,12 +826,14 @@ const UserPage = () => {
                           Rated
                         </span>
                       )}
+
                     </div>
 
                     <div className="interactive-stars">
 
                       {[1, 2, 3, 4, 5].map(
                         (star) => (
+
                           <button
                             key={star}
                             type="button"
@@ -387,6 +851,7 @@ const UserPage = () => {
                             }
                             aria-label={`Rate ${star} stars`}
                           >
+
                             <Star
                               size={25}
                               fill={
@@ -396,13 +861,16 @@ const UserPage = () => {
                                   : "none"
                               }
                             />
+
                           </button>
+
                         )
                       )}
 
                     </div>
 
                     {currentRating > 0 && (
+
                       <div className="rating-action">
 
                         <span>
@@ -426,15 +894,18 @@ const UserPage = () => {
                         </button>
 
                       </div>
+
                     )}
 
                   </div>
 
                 </article>
+
               );
             })}
 
           </section>
+
         )}
 
       </main>
